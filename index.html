@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Query</title>
+</head>
+<body>
+    <h2>Upload Document & Ask Questions</h2>
+    <form id="uploadForm">
+        <label>Upload Document:</label>
+
+        <input type="file" id="pdfFile" name="file" required>
+        <br><br>
+        <label>Questions (comma-separated):</label>
+        <textarea id="questions" name="questions"></textarea>
+        <br><br>
+        <button type="submit">Submit Queries</button>
+    </form>
+
+    <h3>Results:</h3>
+    <ul id="results"></ul>
+
+    <script>
+        let uploadedFileName = "";
+
+        document.getElementById("uploadForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const file = document.getElementById("pdfFile").files[0];
+            const questions = document.getElementById("questions").value;
+
+            // Upload PDF
+            const formData = new FormData();
+            formData.append("file", file);
+            const uploadResponse = await fetch("http://localhost:8001/upload/", {
+                method: "POST",
+                body: formData
+            });
+            const uploadData = await uploadResponse.json();
+            uploadedFileName = uploadData.filename;
+
+            // Query PDF
+            const queryData = new FormData();
+            queryData.append("filename", uploadedFileName);
+            queryData.append("questions", questions);
+
+            const response = await fetch("http://localhost:8000/query/", {
+                method: "POST",
+                body: queryData
+            });
+            const data = await response.json();
+
+            const resultsList = document.getElementById("results");
+            resultsList.innerHTML = "";
+            data.results.forEach(item => {
+                const li = document.createElement("li");
+                li.textContent = `${item.question} → ${item.answer}`;
+                resultsList.appendChild(li);
+            });
+        });
+    </script>
+</body>
+</html>
